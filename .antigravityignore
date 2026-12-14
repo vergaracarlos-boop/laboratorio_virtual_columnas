@@ -1,0 +1,11 @@
+# Variables de entorno y credenciales
+.env
+*.key
+*.pem
+
+# Dependencias y compilaciones
+node_modules/
+dist/
+
+# Archivos de registro
+*.log
