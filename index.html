@@ -4,7 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Laboratorio Virtual de Estabilidad de Columnas — ULagos</title>
-    <link rel="stylesheet" href="./styles/main.css" />
+    <link rel="stylesheet" href="./styles/main.css?v=3" />
+    <script type="importmap">
+      {
+        "imports": {
+          "./src/state/store.js": "./src/state/store.js?v=3",
+          "./src/state/trialLog.js": "./src/state/trialLog.js?v=3",
+          "./src/physics/columnBuckling.js": "./src/physics/columnBuckling.js?v=3",
+          "./src/render/columnCanvas.js": "./src/render/columnCanvas.js?v=3",
+          "./src/render/rigidBarsCanvas.js": "./src/render/rigidBarsCanvas.js?v=3",
+          "./src/render/daqPlotCanvas.js": "./src/render/daqPlotCanvas.js?v=3",
+          "./src/ui/controlsExpA.js": "./src/ui/controlsExpA.js?v=3",
+          "./src/ui/controlsExpB.js": "./src/ui/controlsExpB.js?v=3",
+          "./src/ui/trialTableView.js": "./src/ui/trialTableView.js?v=3"
+        }
+      }
+    </script>
   </head>
   <body>
     <header class="app-header">
@@ -31,15 +46,22 @@
       <section class="workbench-grid">
         <div class="visual-column">
           <article class="panel bench-panel">
-            <div class="panel-header">
+            <div class="panel-header bench-header">
               <div>
                 <h2 id="bench-title">Banco de dos barras rígidas</h2>
                 <p id="bench-hint" class="panel-hint">
-                  Aumenta la carga P gradualmente y perturba lateralmente la rótula central para observar la respuesta.
+                  Activa el laboratorio, sube la carga P gradualmente y perturba lateralmente la rótula central.
                 </p>
               </div>
-              <span class="unit-pill">SI</span>
+              <div class="bench-toolbar">
+                <span id="lab-clock" class="clock-pill" title="Tiempo transcurrido del ensayo">t = 0.00 s</span>
+                <button type="button" id="lab-power-btn" class="btn btn-sm btn-power-off" aria-pressed="false">
+                  ▶ Activar laboratorio
+                </button>
+                <span class="unit-pill">SI</span>
+              </div>
             </div>
+            <div id="auto-stop-banner" class="autostop-banner hidden" role="status" aria-live="polite"></div>
             <div class="canvas-frame bench-frame">
               <canvas id="bench-canvas" aria-label="Visualización interactiva del banco de ensayo"></canvas>
             </div>
@@ -78,6 +100,6 @@
       <span>Los datos registrados son lecturas crudas de sensores en SI para análisis en informe.</span>
     </footer>
 
-    <script type="module" src="./src/main.js"></script>
+    <script type="module" src="./src/main.js?v=3"></script>
   </body>
 </html>

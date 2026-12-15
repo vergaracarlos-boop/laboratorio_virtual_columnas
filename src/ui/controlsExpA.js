@@ -1,6 +1,6 @@
 import { EXP_A_SCALES_N, formatScaleLabel } from '../physics/loadScale.js';
 import { readRigidBarsSensors } from '../physics/rigidBarsModel.js';
-import { AUTO_LOG_INTERVALS_S } from '../state/store.js';
+import { AUTO_LOG_INTERVALS_S, AUTO_STOP_WINDOWS_S } from '../state/store.js';
 
 /**
  * Panel de control e instrumentación cruda del Experimento A.
@@ -62,6 +62,18 @@ export function createControlsExpA(container, store) {
         <button type="button" id="expA-ramp" class="btn btn-primary">Subir carga gradualmente</button>
         <button type="button" id="expA-unload" class="btn">Descargar a 0</button>
       </div>
+
+      <div class="auto-capture-box">
+        <label class="autostop-check-row">
+          <input id="expA-autostop-enabled" type="checkbox" checked />
+          <span>Paro automático por falla</span>
+        </label>
+        <div class="auto-capture-row">
+          <label for="expA-autostop-win" class="auto-capture-label">Lapso sin aumento de carga:</label>
+          <select id="expA-autostop-win" class="auto-capture-select"></select>
+        </div>
+        <p class="autostop-desc">Detiene el ensayo si la carga no sube y continúa deformándose o llega al tope.</p>
+      </div>
     </div>
 
     <div class="control-section">
@@ -116,6 +128,8 @@ export function createControlsExpA(container, store) {
     PPlus: container.querySelector('#expA-P-plus'),
     ramp: container.querySelector('#expA-ramp'),
     unload: container.querySelector('#expA-unload'),
+    autoStopEnabled: container.querySelector('#expA-autostop-enabled'),
+    autoStopWin: container.querySelector('#expA-autostop-win'),
     perturbLeft: container.querySelector('#expA-perturb-left'),
     perturbRight: container.querySelector('#expA-perturb-right'),
     center: container.querySelector('#expA-center'),
@@ -140,6 +154,13 @@ export function createControlsExpA(container, store) {
     opt.value = String(dtVal);
     opt.textContent = `${dtVal.toFixed(1)} s`;
     el.autoLogDt.appendChild(opt);
+  }
+
+  for (const wVal of AUTO_STOP_WINDOWS_S) {
+    const opt = document.createElement('option');
+    opt.value = String(wVal);
+    opt.textContent = `${wVal.toFixed(1)} s`;
+    el.autoStopWin.appendChild(opt);
   }
 
   let feedbackTimer = null;
@@ -167,6 +188,12 @@ export function createControlsExpA(container, store) {
 
   el.ramp.addEventListener('click', () => store.toggleExpARamp());
   el.unload.addEventListener('click', () => store.unloadExpA());
+  el.autoStopEnabled.addEventListener('change', () => {
+    store.setExpAParam('autoStopEnabled', el.autoStopEnabled.checked);
+  });
+  el.autoStopWin.addEventListener('change', () => {
+    store.setExpAParam('autoStopWindow_s', Number(el.autoStopWin.value));
+  });
   el.perturbLeft.addEventListener('click', () => store.perturbExpA(-1));
   el.perturbRight.addEventListener('click', () => store.perturbExpA(1));
   el.center.addEventListener('click', () => store.centerExpABar());
@@ -211,6 +238,10 @@ export function createControlsExpA(container, store) {
     el.ramp.textContent = eA.autoRamp ? 'Pausar rampa' : 'Subir carga gradualmente';
     el.ramp.classList.toggle('btn-ramp-active', eA.autoRamp);
     el.ramp.classList.toggle('btn-primary', !eA.autoRamp);
+
+    el.autoStopEnabled.checked = eA.autoStopEnabled;
+    el.autoStopWin.value = String(eA.autoStopWindow_s);
+    el.autoStopWin.disabled = !eA.autoStopEnabled;
 
     el.autoLogDt.value = String(eA.autoLogInterval_s);
     el.autoLogToggle.textContent = eA.autoLogEnabled

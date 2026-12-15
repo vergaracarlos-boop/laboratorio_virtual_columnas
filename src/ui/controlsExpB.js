@@ -1,7 +1,7 @@
 import { MATERIALS, getMaterialById } from '../data/materials.js';
 import { SUPPORTS } from '../data/supports.js';
 import { EXP_B_SCALES_KN, formatScaleLabel } from '../physics/loadScale.js';
-import { AUTO_LOG_INTERVALS_S } from '../state/store.js';
+import { AUTO_LOG_INTERVALS_S, AUTO_STOP_WINDOWS_S } from '../state/store.js';
 
 /**
  * Panel de control e instrumentación cruda del Experimento B.
@@ -81,6 +81,18 @@ export function createControlsExpB(container, store) {
         <button type="button" id="expB-ramp" class="btn btn-primary">Subir carga gradualmente</button>
         <button type="button" id="expB-unload" class="btn">Descargar a 0</button>
       </div>
+
+      <div class="auto-capture-box">
+        <label class="autostop-check-row">
+          <input id="expB-autostop-enabled" type="checkbox" checked />
+          <span>Paro automático por falla</span>
+        </label>
+        <div class="auto-capture-row">
+          <label for="expB-autostop-win" class="auto-capture-label">Lapso sin aumento de carga:</label>
+          <select id="expB-autostop-win" class="auto-capture-select"></select>
+        </div>
+        <p class="autostop-desc">Detiene la prensa si en este lapso la carga no aumenta y la probeta sigue deformándose.</p>
+      </div>
     </div>
 
     <div class="control-section">
@@ -127,6 +139,8 @@ export function createControlsExpB(container, store) {
     PPlus: container.querySelector('#expB-P-plus'),
     ramp: container.querySelector('#expB-ramp'),
     unload: container.querySelector('#expB-unload'),
+    autoStopEnabled: container.querySelector('#expB-autostop-enabled'),
+    autoStopWin: container.querySelector('#expB-autostop-win'),
     readP: container.querySelector('#expB-read-P'),
     readDelta: container.querySelector('#expB-read-delta'),
     readDL: container.querySelector('#expB-read-dL'),
@@ -164,6 +178,13 @@ export function createControlsExpB(container, store) {
     el.autoLogDt.appendChild(opt);
   }
 
+  for (const wVal of AUTO_STOP_WINDOWS_S) {
+    const opt = document.createElement('option');
+    opt.value = String(wVal);
+    opt.textContent = `${wVal.toFixed(1)} s`;
+    el.autoStopWin.appendChild(opt);
+  }
+
   let feedbackTimer = null;
 
   el.material.addEventListener('change', () => store.setExpBParam('materialId', el.material.value));
@@ -180,17 +201,23 @@ export function createControlsExpB(container, store) {
   el.PMinus.addEventListener('click', () => {
     const eB = store.state.expB;
     const step = eB.loadScale_kN * 0.005;
-    store.setExpBParam('P_kN', eB.P_kN - step);
+    store.setExpBParam('P_kN', eB.pressCommand_kN - step);
   });
 
   el.PPlus.addEventListener('click', () => {
     const eB = store.state.expB;
     const step = eB.loadScale_kN * 0.005;
-    store.setExpBParam('P_kN', eB.P_kN + step);
+    store.setExpBParam('P_kN', eB.pressCommand_kN + step);
   });
 
   el.ramp.addEventListener('click', () => store.toggleExpBRamp());
   el.unload.addEventListener('click', () => store.unloadExpB());
+  el.autoStopEnabled.addEventListener('change', () => {
+    store.setExpBParam('autoStopEnabled', el.autoStopEnabled.checked);
+  });
+  el.autoStopWin.addEventListener('change', () => {
+    store.setExpBParam('autoStopWindow_s', Number(el.autoStopWin.value));
+  });
 
   el.record.addEventListener('click', () => {
     store.recordExpBMeasurement();
@@ -236,14 +263,18 @@ export function createControlsExpB(container, store) {
     el.scale.value = String(eB.loadScale_kN);
     el.P.max = String(eB.loadScale_kN);
     el.P.step = String(eB.loadScale_kN / 500);
-    el.P.value = String(eB.P_kN);
+    el.P.value = String(eB.pressCommand_kN);
 
-    const pText = formatLoad(eB.P_kN, eB.loadScale_kN);
+    const pText = formatLoad(eB.sensors.P_kN, eB.loadScale_kN);
     el.PVal.textContent = `${pText} kN`;
 
     el.ramp.textContent = eB.autoRamp ? 'Pausar rampa' : 'Subir carga gradualmente';
     el.ramp.classList.toggle('btn-ramp-active', eB.autoRamp);
     el.ramp.classList.toggle('btn-primary', !eB.autoRamp);
+
+    el.autoStopEnabled.checked = eB.autoStopEnabled;
+    el.autoStopWin.value = String(eB.autoStopWindow_s);
+    el.autoStopWin.disabled = !eB.autoStopEnabled;
 
     el.readP.textContent = pText;
     el.readDelta.textContent = eB.sensors.deltaLateral_mm.toFixed(2);

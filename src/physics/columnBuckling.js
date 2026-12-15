@@ -91,22 +91,33 @@ export function evaluateColumnTheory({ E_GPa, sigmaY_MPa, d_mm, L_m, K }) {
 }
 
 /**
- * Simula las lecturas crudas de los sensores de la prensa universal para una carga P aplicada.
- * Solo devuelve magnitudes físicas medibles (P, δ lateral, ΔL axial) y factores visuales
- * para el renderizado de la probeta. Nunca expone Pcr, σcr, Cc ni λe.
+ * Simula las lecturas crudas de los sensores de la prensa universal para un avance de prensa dado.
+ * Cuando la probeta alcanza su capacidad límite interna (Euler o Parábola de Johnson),
+ * la fuerza medida en la celda de carga (P_kN) se estabiliza en una meseta física
+ * mientras continúan creciendo las deformaciones (δ lateral y/o ΔL axial).
+ * Solo devuelve magnitudes físicas medibles y factores visuales; nunca expone Pcr, σcr, Cc ni λe.
  */
-export function simulateColumnSensors(params, P_kN) {
-  const safeP_kN = Math.max(0, P_kN);
+export function simulateColumnSensors(params, pressCommand_kN) {
+  const safeCommand_kN = Math.max(0, pressCommand_kN);
   const theory = evaluateColumnTheory(params);
 
-  const P_N = safeP_kN * 1000;
   const E_Pa = params.E_GPa * 1e9;
   const L_mm = params.L_m * 1000;
 
-  // Acortamiento axial elástico lineal (mm)
+  const rho = theory.Pcr_kN > 0 ? safeCommand_kN / theory.Pcr_kN : 0;
+
+  // Fuerza real leída por la celda de carga: lineal antes de falla, meseta física al pandear/ceder
+  let measuredP_kN = safeCommand_kN;
+  if (rho > 1) {
+    const excess = rho - 1;
+    measuredP_kN = theory.Pcr_kN * (1 + 0.015 * Math.tanh(2.5 * excess));
+  }
+
+  const P_N = measuredP_kN * 1000;
+
+  // Acortamiento axial elástico lineal correspondiente a la carga soportada (mm)
   const deltaLElastic_mm = ((P_N * params.L_m) / (E_Pa * theory.A_m2)) * 1000;
 
-  const rho = theory.Pcr_kN > 0 ? safeP_kN / theory.Pcr_kN : 0;
   const slendernessRatio = theory.lambdaE / theory.Cc;
 
   // Transición continua entre columna muy corta (aplastamiento/cedencia axial) y pandeo lateral
@@ -139,7 +150,7 @@ export function simulateColumnSensors(params, P_kN) {
   const visualDeflectionRatio = Math.min(1, deltaLateral_mm / (0.065 * L_mm));
 
   return {
-    P_kN: safeP_kN,
+    P_kN: measuredP_kN,
     deltaLateral_mm,
     axialShortening_mm,
     visualDeflectionRatio,

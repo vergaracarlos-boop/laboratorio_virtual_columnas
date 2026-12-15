@@ -15,6 +15,9 @@ const benchHint = document.getElementById('bench-hint');
 const daqTitle = document.getElementById('daq-title');
 const daqHint = document.getElementById('daq-hint');
 const daqChannelSelector = document.getElementById('daq-channel-selector');
+const labClock = document.getElementById('lab-clock');
+const labPowerBtn = document.getElementById('lab-power-btn');
+const autoStopBanner = document.getElementById('auto-stop-banner');
 
 const controlsExpAContainer = document.getElementById('controls-expA');
 const controlsExpBContainer = document.getElementById('controls-expB');
@@ -30,6 +33,25 @@ const trialTable = createTrialTableView(trialLogContainer, store);
 
 const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
 const channelButtons = Array.from(document.querySelectorAll('.seg-btn'));
+
+function syncPowerAndBanner() {
+  const running = store.state.labRunning;
+  labPowerBtn.textContent = running ? '■ Desactivar laboratorio' : '▶ Activar laboratorio';
+  labPowerBtn.classList.toggle('btn-power-on', running);
+  labPowerBtn.classList.toggle('btn-power-off', !running);
+  labPowerBtn.setAttribute('aria-pressed', String(running));
+
+  const activeExp = store.state.activeTab === 'expA' ? store.state.expA : store.state.expB;
+  labClock.textContent = `t = ${activeExp.elapsedTime.toFixed(2)} s`;
+
+  if (activeExp.autoStopTriggered && activeExp.autoStopReason) {
+    autoStopBanner.textContent = activeExp.autoStopReason;
+    autoStopBanner.classList.remove('hidden');
+  } else {
+    autoStopBanner.textContent = '';
+    autoStopBanner.classList.add('hidden');
+  }
+}
 
 function syncLayoutForTab() {
   const isExpA = store.state.activeTab === 'expA';
@@ -47,15 +69,16 @@ function syncLayoutForTab() {
   if (isExpA) {
     benchTitle.textContent = 'Banco de dos barras rígidas con resorte torsional';
     benchHint.textContent =
-      'Aumenta la carga P gradualmente y perturba lateralmente la rótula central (botones o arrastre) para observar la respuesta.';
+      'Activa el laboratorio, sube la carga P gradualmente y perturba lateralmente la rótula central (botones o arrastre).';
     daqTitle.textContent = 'Registrador de señal (DAQ) — θ(t) vs. tiempo';
     daqHint.textContent = 'Lectura continua del sensor angular de la rótula central.';
   } else {
     benchTitle.textContent = 'Prensa universal — Ensayo de columna circular maciza';
     benchHint.textContent =
-      'Selecciona probeta y mordazas, sube la carga P gradualmente y observa la deformación en el banco y en el sensor LVDT.';
+      'Activa el laboratorio, selecciona probeta y mordazas, sube la carga P gradualmente y observa la deformación.';
     syncDaqHeaderExpB();
   }
+  syncPowerAndBanner();
 }
 
 function syncDaqHeaderExpB() {
@@ -64,13 +87,17 @@ function syncDaqHeaderExpB() {
     ? 'Registrador de prensa (DAQ) — Carga P vs. Deflexión lateral δ'
     : 'Registrador de prensa (DAQ) — Carga P vs. Acortamiento axial ΔL';
   daqHint.textContent = isDelta
-    ? 'Curva experimental en vivo registrada por la celda de carga y el sensor LVDT lateral.'
+    ? 'Curva experimental en vivo registrada por la celda de carga y el sensor láser lateral.'
     : 'Curva experimental en vivo registrada por la celda de carga y el transductor axial.';
 
   for (const btn of channelButtons) {
     btn.classList.toggle('active', btn.dataset.channel === store.state.expB.daqChannel);
   }
 }
+
+labPowerBtn.addEventListener('click', () => {
+  store.toggleLabRunning();
+});
 
 for (const btn of tabButtons) {
   btn.addEventListener('click', () => {
@@ -92,6 +119,12 @@ store.subscribe((_state, reason) => {
     trialTable.render();
     return;
   }
+  if (reason === 'power') {
+    syncPowerAndBanner();
+    controlsExpA.syncControls();
+    controlsExpB.syncControls();
+    return;
+  }
   if (reason === 'log' || reason === 'csv') {
     trialTable.render();
     if (store.state.activeTab === 'expA') {
@@ -103,6 +136,7 @@ store.subscribe((_state, reason) => {
   }
   if (reason.startsWith('expA')) {
     controlsExpA.syncControls();
+    syncPowerAndBanner();
     return;
   }
   if (reason.startsWith('expB')) {
@@ -110,6 +144,7 @@ store.subscribe((_state, reason) => {
     if (reason === 'expB-daq') {
       syncDaqHeaderExpB();
     }
+    syncPowerAndBanner();
   }
 });
 
@@ -122,6 +157,9 @@ function animationLoop(now) {
   lastFrameTime = now;
 
   store.tick(dt);
+
+  const activeExp = store.state.activeTab === 'expA' ? store.state.expA : store.state.expB;
+  labClock.textContent = `t = ${activeExp.elapsedTime.toFixed(2)} s`;
 
   if (store.state.activeTab === 'expA') {
     rigidBarsRenderer.render();
