@@ -97,6 +97,10 @@ export function createControlsExpB(container, store) {
 
     <div class="control-section">
       <h3 class="section-label">Lectura de sensores (SI)</h3>
+      <div id="expB-status-card" class="status-card status-idle" role="status" aria-live="polite">
+        <span id="expB-status-title" class="status-title">En espera (sin carga)</span>
+        <span id="expB-status-detail" class="status-detail">Sube la carga P gradualmente para observar el comportamiento de la probeta.</span>
+      </div>
       <div class="instrument-grid">
         <div class="instrument-card">
           <span class="instrument-label">Carga P</span>
@@ -141,6 +145,9 @@ export function createControlsExpB(container, store) {
     unload: container.querySelector('#expB-unload'),
     autoStopEnabled: container.querySelector('#expB-autostop-enabled'),
     autoStopWin: container.querySelector('#expB-autostop-win'),
+    statusCard: container.querySelector('#expB-status-card'),
+    statusTitle: container.querySelector('#expB-status-title'),
+    statusDetail: container.querySelector('#expB-status-detail'),
     readP: container.querySelector('#expB-read-P'),
     readDelta: container.querySelector('#expB-read-delta'),
     readDL: container.querySelector('#expB-read-dL'),
@@ -279,6 +286,22 @@ export function createControlsExpB(container, store) {
     el.readP.textContent = pText;
     el.readDelta.textContent = eB.sensors.deltaLateral_mm.toFixed(2);
     el.readDL.textContent = eB.sensors.axialShortening_mm.toFixed(3);
+
+    // Tarjeta de estado: solo muestra la clasificación del régimen cuando la probeta falla (modo ensayo activo)
+    el.statusCard.classList.remove('status-idle', 'status-loading', 'status-buckling', 'status-yielding');
+    if (eB.sensors.hasFailed && eB.sensors.failureRegime) {
+      el.statusTitle.textContent = eB.sensors.failureRegime;
+      el.statusDetail.textContent = eB.sensors.failureDetail || '';
+      el.statusCard.classList.add(eB.sensors.isYieldingVisual ? 'status-yielding' : 'status-buckling');
+    } else if (eB.pressCommand_kN > 0) {
+      el.statusTitle.textContent = 'En carga — sin falla observada';
+      el.statusDetail.textContent = 'Continúa aumentando P gradualmente hasta detectar inestabilidad o cedencia.';
+      el.statusCard.classList.add('status-loading');
+    } else {
+      el.statusTitle.textContent = 'En espera (sin carga)';
+      el.statusDetail.textContent = 'Sube la carga P gradualmente para observar el comportamiento de la probeta.';
+      el.statusCard.classList.add('status-idle');
+    }
 
     el.autoLogDt.value = String(eB.autoLogInterval_s);
     el.autoLogToggle.textContent = eB.autoLogEnabled

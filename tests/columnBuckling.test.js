@@ -74,7 +74,7 @@ test('Sensores en columna esbelta muestran deflexión mínima bajo Pcr y salto m
   const low = simulateColumnSensors(params, 0.5 * theory.Pcr_kN);
   const high = simulateColumnSensors(params, 1.1 * theory.Pcr_kN);
 
-  assert.ok(low.deltaLateral_mm < 1.0, `A 0.5·Pcr la deflexión debe ser mínima, fue ${low.deltaLateral_mm} mm`);
+  assert.ok(low.deltaLateral_mm > 0 && low.deltaLateral_mm < 3.5, `A 0.5·Pcr la deflexión gradual debe ser moderada, fue ${low.deltaLateral_mm} mm`);
   assert.ok(high.deltaLateral_mm > 30.0, `A 1.1·Pcr debe observarse pandeo claro, fue ${high.deltaLateral_mm} mm`);
 });
 

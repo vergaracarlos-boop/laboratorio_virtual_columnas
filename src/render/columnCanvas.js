@@ -221,15 +221,17 @@ export function createColumnRenderer(canvas, store) {
     const lengthNorm = (eB.L_m - 0.3) / (3.0 - 0.3);
     const nominalColH = minColH + lengthNorm * (maxColH - minColH);
 
-    // Acortamiento axial visual suave
-    const visualShortenPx = Math.min(24, sensors.axialShortening_mm * 1.15);
-    const colH = Math.max(90, nominalColH - visualShortenPx);
+    // Acortamiento axial visual (más pronunciado cuando ocurre cedencia en columna corta)
+    const visualShortenPx = sensors.isYieldingVisual
+      ? Math.min(34, 8 + sensors.axialShortening_mm * 5.5)
+      : Math.min(24, sensors.axialShortening_mm * 1.15);
+    const colH = Math.max(82, nominalColH - visualShortenPx);
     const topY = baseY - colH;
 
     // Espesor visual proporcional al diámetro d ∈ [10, 60] mm
     const baseHalfW = 4 + ((eB.d_mm - 10) / 50) * 14;
     const maxVisualDeflectionPx = Math.min(72, cssWidth * 0.14);
-    const ampPx = sensors.visualDeflectionRatio * maxVisualDeflectionPx;
+    const ampPx = sensors.isYieldingVisual ? 0 : sensors.visualDeflectionRatio * maxVisualDeflectionPx;
 
     // Geometría del bastidor cerrado de la prensa universal
     const pillarW = 10;
@@ -303,11 +305,12 @@ export function createColumnRenderer(canvas, store) {
     for (let i = 0; i <= samples; i += 1) {
       const xi = i / samples;
       const y = baseY - xi * colH;
-      const w = evaluateBucklingShape(support.id, xi);
+      // Sin deflexión lateral sinusoidal en falla por resistencia (cedencia)
+      const w = sensors.isYieldingVisual ? 0 : evaluateBucklingShape(support.id, xi);
       const cx = baseX + ampPx * w;
 
-      // Abombamiento radial sutil en columnas muy cortas cuando fluyen
-      const bulgeProfile = Math.sin(Math.PI * xi);
+      // Efecto barril simétrico en la zona central durante falla por resistencia (cedencia)
+      const bulgeProfile = sensors.isYieldingVisual ? Math.pow(Math.sin(Math.PI * xi), 1.25) : 0;
       const localHalfW = baseHalfW * (1 + sensors.bulgeRatio * bulgeProfile);
 
       centerLine.push({ x: cx, y, xi });
@@ -315,7 +318,7 @@ export function createColumnRenderer(canvas, store) {
       rightEdge.push({ x: cx + localHalfW, y });
     }
 
-    // Cuerpo de la probeta con sombreado cilíndrico realista
+    // Cuerpo de la probeta con sombreado cilíndrico (o rojo de fluencia en cedencia)
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(leftEdge[0].x, leftEdge[0].y);
@@ -327,16 +330,24 @@ export function createColumnRenderer(canvas, store) {
     }
     ctx.closePath();
 
-    const grad = ctx.createLinearGradient(baseX - baseHalfW, 0, baseX + baseHalfW + ampPx * 0.6, 0);
-    grad.addColorStop(0, material.edgeColor);
-    grad.addColorStop(0.32, material.highlightColor);
-    grad.addColorStop(0.68, material.bodyColor);
-    grad.addColorStop(1, material.edgeColor);
+    const maxHalfW = baseHalfW * (1 + (sensors.isYieldingVisual ? sensors.bulgeRatio : 0));
+    const grad = ctx.createLinearGradient(baseX - maxHalfW, 0, baseX + maxHalfW + ampPx * 0.6, 0);
+    if (sensors.isYieldingVisual) {
+      grad.addColorStop(0, '#7f1d1d');
+      grad.addColorStop(0.32, '#f87171');
+      grad.addColorStop(0.68, '#dc2626');
+      grad.addColorStop(1, '#7f1d1d');
+    } else {
+      grad.addColorStop(0, material.edgeColor);
+      grad.addColorStop(0.32, material.highlightColor);
+      grad.addColorStop(0.68, material.bodyColor);
+      grad.addColorStop(1, material.edgeColor);
+    }
 
     ctx.fillStyle = grad;
     ctx.fill();
-    ctx.strokeStyle = material.edgeColor;
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = sensors.isYieldingVisual ? '#991b1b' : material.edgeColor;
+    ctx.lineWidth = sensors.isYieldingVisual ? 2.0 : 1.5;
     ctx.stroke();
 
     // Eje neutro central tenue de la probeta

@@ -14,7 +14,12 @@ import {
   stepRigidBars,
 } from '../physics/rigidBarsModel.js';
 import {
+  applySensorReadoutNoise,
+  createMulberry32,
   evaluateColumnTheory,
+  generateSeedId,
+  hashSeedId,
+  sampleSpecimenImperfections,
   simulateColumnSensors,
 } from '../physics/columnBuckling.js';
 import { createTrialLog } from './trialLog.js';
@@ -92,16 +97,34 @@ export function createLabStore() {
     stopMonitorHistory: [],
     elapsedTime: 0,
     daqChannel: 'P_delta', // 'P_delta' | 'P_dL'
+    specimen: null, // Probeta oculta en segundo plano ({ seedId, delta0_mm, sigmaY_MPa })
+    sensorsTrue: {
+      P_kN: 0,
+      deltaLateral_mm: 0,
+      axialShortening_mm: 0,
+      visualDeflectionRatio: 0,
+      bulgeRatio: 0,
+      hasFailed: false,
+      isYieldingVisual: false,
+      failureRegime: null,
+      failureDetail: null,
+    },
     sensors: {
       P_kN: 0,
       deltaLateral_mm: 0,
       axialShortening_mm: 0,
       visualDeflectionRatio: 0,
       bulgeRatio: 0,
+      hasFailed: false,
+      isYieldingVisual: false,
+      failureRegime: null,
+      failureDetail: null,
     },
     daqTrace: [{ P_kN: 0, delta_mm: 0, dL_mm: 0 }],
     recordedPoints: [],
   };
+
+  let expBSensorNoiseRng = createMulberry32(0x9e3779b9);
 
   const state = {
     activeTab: 'expA', // 'expA' | 'expB'
@@ -110,6 +133,18 @@ export function createLabStore() {
     expA: initialExpA,
     expB: initialExpB,
   };
+
+  function mintHiddenExpBSpecimen(explicitSeedId = null) {
+    const material = getMaterialById(state.expB.materialId);
+    const seedId = explicitSeedId ?? generateSeedId();
+    state.expB.specimen = sampleSpecimenImperfections({
+      seedId,
+      L_m: state.expB.L_m,
+      sigmaY_MPa: material.sigmaY_MPa,
+    });
+    // Flujo de ruido de sensores independiente de las propiedades físicas de la probeta
+    expBSensorNoiseRng = createMulberry32((hashSeedId(seedId) ^ 0x51f15e5) >>> 0);
+  }
 
   function computeExpBScale() {
     const material = getMaterialById(state.expB.materialId);
@@ -127,7 +162,10 @@ export function createLabStore() {
   function refreshExpBSensors(appendTrace = true) {
     const material = getMaterialById(state.expB.materialId);
     const support = getSupportById(state.expB.supportId);
-    const sensors = simulateColumnSensors(
+    if (!state.expB.specimen) {
+      mintHiddenExpBSpecimen();
+    }
+    const sensorsTrue = simulateColumnSensors(
       {
         E_GPa: material.E_GPa,
         sigmaY_MPa: material.sigmaY_MPa,
@@ -136,23 +174,29 @@ export function createLabStore() {
         K: support.K,
       },
       state.expB.pressCommand_kN,
+      state.expB.specimen,
     );
-    state.expB.sensors = sensors;
-    state.expB.P_kN = sensors.P_kN;
+    const sensorsReadout = applySensorReadoutNoise(sensorsTrue, {
+      loadScale_kN: state.expB.loadScale_kN,
+      rng: expBSensorNoiseRng,
+    });
+    state.expB.sensorsTrue = sensorsTrue;
+    state.expB.sensors = sensorsReadout;
+    state.expB.P_kN = sensorsReadout.P_kN;
 
     if (appendTrace) {
       const trace = state.expB.daqTrace;
       const last = trace[trace.length - 1];
       const movedEnough =
         !last ||
-        Math.abs(last.P_kN - sensors.P_kN) >= state.expB.loadScale_kN * 0.002 ||
-        Math.abs(last.delta_mm - sensors.deltaLateral_mm) >= 0.08 ||
-        Math.abs(last.dL_mm - sensors.axialShortening_mm) >= 0.01;
+        Math.abs(last.P_kN - sensorsReadout.P_kN) >= state.expB.loadScale_kN * 0.002 ||
+        Math.abs(last.delta_mm - sensorsReadout.deltaLateral_mm) >= 0.08 ||
+        Math.abs(last.dL_mm - sensorsReadout.axialShortening_mm) >= 0.01;
       if (movedEnough) {
         trace.push({
-          P_kN: sensors.P_kN,
-          delta_mm: sensors.deltaLateral_mm,
-          dL_mm: sensors.axialShortening_mm,
+          P_kN: sensorsReadout.P_kN,
+          delta_mm: sensorsReadout.deltaLateral_mm,
+          dL_mm: sensorsReadout.axialShortening_mm,
         });
         if (trace.length > 600) {
           trace.shift();
@@ -161,9 +205,17 @@ export function createLabStore() {
     }
   }
 
-  // Inicializar escala y sensores Exp. B
+  // Inicializar probeta oculta, escala y sensores Exp. B
+  mintHiddenExpBSpecimen();
   state.expB.loadScale_kN = computeExpBScale();
   refreshExpBSensors(false);
+  state.expB.daqTrace = [
+    {
+      P_kN: state.expB.sensors.P_kN,
+      delta_mm: state.expB.sensors.deltaLateral_mm,
+      dL_mm: state.expB.sensors.axialShortening_mm,
+    },
+  ];
 
   function notify(reason = 'update') {
     for (const listener of listeners) {
@@ -399,6 +451,7 @@ export function createLabStore() {
     eB.autoLogAccumulator = 0;
     eB.elapsedTime = 0;
     clearAutoStopStatus('expB');
+    mintHiddenExpBSpecimen();
     eB.loadScale_kN = computeExpBScale();
     refreshExpBSensors(false);
     eB.daqTrace = [{ P_kN: 0, delta_mm: eB.sensors.deltaLateral_mm, dL_mm: eB.sensors.axialShortening_mm }];
@@ -484,6 +537,7 @@ export function createLabStore() {
   }
 
   function unloadExpB() {
+    const hadLoadedSpecimen = state.expB.pressCommand_kN > 0 || state.expB.autoStopTriggered;
     state.expB.autoRamp = false;
     state.expB.autoLogEnabled = false;
     state.expB.autoLogAccumulator = 0;
@@ -491,6 +545,10 @@ export function createLabStore() {
     state.expB.pressCommand_kN = 0;
     state.expB.P_kN = 0;
     clearAutoStopStatus('expB');
+    if (hadLoadedSpecimen) {
+      // Al reiniciar tras ensayar, se monta una nueva probeta en segundo plano
+      mintHiddenExpBSpecimen();
+    }
     refreshExpBSensors(false);
     state.expB.daqTrace = [
       {
@@ -507,6 +565,10 @@ export function createLabStore() {
     const eB = state.expB;
     const material = getMaterialById(eB.materialId);
     const support = getSupportById(eB.supportId);
+    const regimeLabel =
+      eB.sensorsTrue && eB.sensorsTrue.hasFailed && eB.sensorsTrue.failureRegime
+        ? eB.sensorsTrue.failureRegime
+        : 'Sin falla';
     const entry = trialLog.addExpBRecord({
       t_s: eB.elapsedTime,
       material: material.name,
@@ -518,6 +580,8 @@ export function createLabStore() {
       P_kN: eB.sensors.P_kN,
       deltaLateral_mm: eB.sensors.deltaLateral_mm,
       axialShortening_mm: eB.sensors.axialShortening_mm,
+      regime: regimeLabel,
+      seed_id: eB.specimen ? eB.specimen.seedId : '',
     });
     eB.recordedPoints.push({
       P_kN: eB.sensors.P_kN,

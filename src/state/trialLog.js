@@ -29,6 +29,17 @@ export const EXP_B_COLUMNS = Object.freeze([
   Object.freeze({ key: 'axialShortening_mm', label: 'ΔL axial [mm]' }),
 ]);
 
+/**
+ * Columnas exclusivas de exportación CSV para Experimento B:
+ * incluye la columna de régimen de falla y añade `seed_id` únicamente
+ * como última columna técnica del archivo descargado (oculta en la tabla visible).
+ */
+export const EXP_B_CSV_COLUMNS = Object.freeze([
+  ...EXP_B_COLUMNS,
+  Object.freeze({ key: 'regime', label: 'Régimen' }),
+  Object.freeze({ key: 'seed_id', label: 'seed_id' }),
+]);
+
 function roundTo(value, decimals) {
   const factor = Math.pow(10, decimals);
   return Math.round((Number(value) + Number.EPSILON) * factor) / factor;
@@ -67,6 +78,8 @@ export function createTrialLog() {
     P_kN,
     deltaLateral_mm,
     axialShortening_mm,
+    regime = 'Sin falla',
+    seed_id = '',
   }) {
     const entry = Object.freeze({
       id: nextId++,
@@ -80,6 +93,8 @@ export function createTrialLog() {
       P_kN: roundTo(P_kN, 3),
       deltaLateral_mm: roundTo(deltaLateral_mm, 3),
       axialShortening_mm: roundTo(axialShortening_mm, 4),
+      regime: String(regime),
+      seed_id: String(seed_id),
     });
     records.expB.push(entry);
     return entry;

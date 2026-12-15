@@ -1,4 +1,4 @@
-import { EXP_A_COLUMNS, EXP_B_COLUMNS } from '../state/trialLog.js';
+import { EXP_A_COLUMNS, EXP_B_COLUMNS, EXP_B_CSV_COLUMNS } from '../state/trialLog.js';
 import { downloadCsvFile, serializeToCsv } from '../export/csvExporter.js';
 
 /**
@@ -108,7 +108,8 @@ export function createTrialTableView(container, store) {
     container.querySelector('#log-export').addEventListener('click', () => {
       const currentRows = store.trialLog.getRecords(exp);
       if (currentRows.length === 0) return;
-      const csv = serializeToCsv(columns, currentRows, {
+      const exportColumns = isExpA ? EXP_A_COLUMNS : EXP_B_CSV_COLUMNS;
+      const csv = serializeToCsv(exportColumns, currentRows, {
         delimiter: store.state.csvDelimiter,
         includeBom: true,
       });

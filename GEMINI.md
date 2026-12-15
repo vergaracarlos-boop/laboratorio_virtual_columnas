@@ -9,6 +9,10 @@
 ## Alcance Teórico (Beer, Cap. 10)
 - Incluir solo: modelo de barras rígidas con resorte torsional (10.1), pandeo elástico de Euler (10.1A y 10.1B) y transición inelástica con la Parábola de Johnson.
 - **PROHIBIDO** incluir carga excéntrica, fórmula de la secante o métodos ASD/LRFD.
+- **Regímenes de falla en Experimento B** (mostrados únicamente al observarse la falla en ensayo activo y exportados en la columna `Régimen` del CSV):
+  - $\lambda_e \le 20$: **Falla por resistencia (cedencia)** — el material alcanza $\sigma_Y$ antes de perder estabilidad por esbeltez; se anima con acortamiento axial, abultamiento central simétrico (efecto barril) y color rojo de fluencia, sin deflexión lateral sinusoidal.
+  - $20 < \lambda_e \le \lambda_c$: **Pandeo inelástico (Johnson)** — deformada lateral modal.
+  - $\lambda_e > \lambda_c$: **Pandeo elástico (Euler)** — deformada lateral modal.
 
 ## Reglas de Laboratorio Activo e Imperfecciones
 - **Modo ensayo activo:** No mostrar $P_{cr}$ ni $\sigma_{cr}$ resueltos al mover parámetros; el estudiante sube la carga $P$ gradualmente hasta observar el fallo.

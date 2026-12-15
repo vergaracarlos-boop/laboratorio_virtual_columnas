@@ -396,6 +396,49 @@ input[type='range'] {
 }
 
 /* Digital instrument readouts */
+.status-card {
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.status-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.status-detail {
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.status-idle {
+  background: var(--bg-subtle);
+  border-color: var(--border-color);
+  color: var(--text-secondary);
+}
+
+.status-loading {
+  background: var(--accent-soft);
+  border-color: #bfdbfe;
+  color: #1e3a5f;
+}
+
+.status-buckling {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #78350f;
+}
+
+.status-yielding {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
 .instrument-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
