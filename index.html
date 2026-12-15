@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Laboratorio Virtual de Estabilidad de Columnas — ULagos</title>
-    <link rel="stylesheet" href="./styles/main.css?v=5" />
+    <link rel="icon" type="image/png" href="./assets/logo-ulagos.png" />
+    <link rel="stylesheet" href="./styles/main.css?v=6" />
     <script type="importmap">
       {
         "imports": {
@@ -24,11 +25,25 @@
   <body>
     <header class="app-header">
       <div class="header-brand">
-        <span class="brand-badge">ULagos · Mecánica de Materiales</span>
-        <h1>Laboratorio Virtual de Estabilidad de Columnas</h1>
-        <p class="header-subtitle">
-          Banco experimental en unidades SI — Observación directa, adquisición de datos y registro para informe
-        </p>
+        <div class="brand-logos" aria-label="Logos institucionales">
+          <img
+            src="./assets/logo-ulagos.png"
+            alt="Logo Universidad de Los Lagos"
+            class="brand-logo brand-logo-ulagos"
+          />
+          <img
+            src="./assets/logo-icoc-ulagos.jpg"
+            alt="Logo Ingeniería Civil en Obras Civiles — Universidad de Los Lagos"
+            class="brand-logo brand-logo-career"
+          />
+        </div>
+        <div class="brand-text">
+          <span class="brand-badge">ULagos · Ingeniería Civil en Obras Civiles · Mecánica de Materiales</span>
+          <h1>Laboratorio Virtual de Estabilidad de Columnas</h1>
+          <p class="header-subtitle">
+            Banco experimental en unidades SI — Observación directa, adquisición de datos y registro para informe
+          </p>
+        </div>
       </div>
       <nav class="experiment-tabs" aria-label="Selección de experimento">
         <button type="button" class="tab-btn active" data-tab="expA" aria-selected="true">
