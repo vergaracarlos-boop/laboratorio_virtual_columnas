@@ -1,0 +1,10 @@
+{
+  "name": "laboratorio-virtual-columnas",
+  "version": "1.0.0",
+  "description": "Laboratorio virtual de estabilidad de columnas (Beer Cap. 10: 10.1, 10.1A, 10.1B y Parábola de Johnson) — Universidad de Los Lagos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

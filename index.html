@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Laboratorio Virtual de Estabilidad de Columnas — ULagos</title>
+    <link rel="stylesheet" href="./styles/main.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-brand">
+        <span class="brand-badge">ULagos · Mecánica de Materiales</span>
+        <h1>Laboratorio Virtual de Estabilidad de Columnas</h1>
+        <p class="header-subtitle">
+          Banco experimental en unidades SI — Observación directa, adquisición de datos y registro para informe
+        </p>
+      </div>
+      <nav class="experiment-tabs" aria-label="Selección de experimento">
+        <button type="button" class="tab-btn active" data-tab="expA" aria-selected="true">
+          <span class="tab-title">Experimento A</span>
+          <span class="tab-desc">Dos barras rígidas y resorte torsional</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="expB" aria-selected="false">
+          <span class="tab-title">Experimento B</span>
+          <span class="tab-desc">Prensa de columna circular maciza</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="lab-shell">
+      <section class="workbench-grid">
+        <div class="visual-column">
+          <article class="panel bench-panel">
+            <div class="panel-header">
+              <div>
+                <h2 id="bench-title">Banco de dos barras rígidas</h2>
+                <p id="bench-hint" class="panel-hint">
+                  Aumenta la carga P gradualmente y perturba lateralmente la rótula central para observar la respuesta.
+                </p>
+              </div>
+              <span class="unit-pill">SI</span>
+            </div>
+            <div class="canvas-frame bench-frame">
+              <canvas id="bench-canvas" aria-label="Visualización interactiva del banco de ensayo"></canvas>
+            </div>
+          </article>
+
+          <article class="panel daq-panel">
+            <div class="panel-header">
+              <div>
+                <h2 id="daq-title">Registrador de señal (DAQ) — θ(t) vs. tiempo</h2>
+                <p id="daq-hint" class="panel-hint">
+                  Lectura en tiempo real del sensor de desplazamiento.
+                </p>
+              </div>
+              <div id="daq-channel-selector" class="segmented-control hidden" role="group" aria-label="Canal del registrador">
+                <button type="button" class="seg-btn active" data-channel="P_delta">P vs. δ lateral</button>
+                <button type="button" class="seg-btn" data-channel="P_dL">P vs. ΔL axial</button>
+              </div>
+            </div>
+            <div class="canvas-frame daq-frame">
+              <canvas id="daq-canvas" aria-label="Gráfico en vivo del registrador de datos"></canvas>
+            </div>
+          </article>
+        </div>
+
+        <aside class="controls-column">
+          <section id="controls-expA" class="panel controls-panel"></section>
+          <section id="controls-expB" class="panel controls-panel hidden"></section>
+        </aside>
+      </section>
+
+      <section class="panel log-panel" id="trial-log-panel"></section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Universidad de Los Lagos — Laboratorio Digital de Estabilidad de Columnas (Beer Cap. 10: 10.1, 10.1A y 10.1B)</span>
+      <span>Los datos registrados son lecturas crudas de sensores en SI para análisis en informe.</span>
+    </footer>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
