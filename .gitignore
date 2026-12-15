@@ -9,3 +9,6 @@ dist/
 
 # Archivos de registro
 *.log
+
+# Carpetas
+docs/
